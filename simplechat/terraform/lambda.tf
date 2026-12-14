@@ -72,6 +72,7 @@ data "archive_file" "chat_lambda" {
 resource "aws_lambda_function" "chat" {
   function_name = local.chat_function_name
   role          = aws_iam_role.chat_lambda.arn
+  publish       = true
 
   runtime     = "python3.14"
   handler     = "index.lambda_handler"
