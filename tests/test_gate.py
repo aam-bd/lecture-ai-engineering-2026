@@ -94,3 +94,30 @@ def test_regression_cases_are_well_formed():
         assert c["question"].strip()
         assert isinstance(c["expect_lecture"], int) and 1 <= c["expect_lecture"] <= 13
     json.dumps(cases, ensure_ascii=False)
+
+
+def test_cited_pages_retrieved_rule():
+    searched = ["search_materials"]
+    # 単一ページ: 取得済みなら True、未取得（p.99）なら False
+    assert gate.check_answer("固定します（第2回・PDF p.52）", searched, [], 2, {(2, 52)})["cited_pages_retrieved"]
+    assert not gate.check_answer("固定します（第2回・PDF p.99）", searched, [], 2, {(2, 52)})["cited_pages_retrieved"]
+
+    # 複数ページ（半角カンマ・読点・p. 省略）
+    assert gate.check_answer("第2回 PDF p.51, p.52 を参照", searched, [], 2, {(2, 51), (2, 52)})["cited_pages_retrieved"]
+    assert gate.check_answer("第2回・PDF p.51、p.52", searched, [], 2, {(2, 51), (2, 52)})["cited_pages_retrieved"]
+    assert not gate.check_answer("第2回 PDF p.51, p.52 を参照", searched, [], 2, {(2, 52)})["cited_pages_retrieved"]
+
+    # 後ろの本文にある数字をページ番号として誤認しない
+    assert gate.check_answer("第2回・PDF p.52 で説明された5つの項目", searched, [], 2, {(2, 52)})["cited_pages_retrieved"]
+
+    # 複数回にまたがる出典は (回, ページ) の組で照合する
+    assert gate.check_answer("第1回・PDF p.10 と 第2回・PDF p.52", searched, [], 2, {(1, 10), (2, 52)})[
+        "cited_pages_retrieved"
+    ]
+    assert not gate.check_answer("第1回・PDF p.10 と 第2回・PDF p.52", searched, [], 2, {(2, 10), (2, 52)})[
+        "cited_pages_retrieved"
+    ]
+
+    # 出典なしは False
+    assert not gate.check_answer("元の重みは固定します。", searched, [], 2, {(2, 52)})["cited_pages_retrieved"]
+
